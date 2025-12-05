@@ -6,8 +6,7 @@ import smtplib
 from email.message import EmailMessage
 from twilio.rest import Client
 
-
-    # ------------------- Database Setup -------------------
+# ------------------- Database Setup -------------------
 def init_db(self):
         conn = sqlite3.connect('users.db')
         c = conn.cursor()
@@ -29,15 +28,19 @@ def send_email_code(self, email, code):
         flash("Email credentials missing! Configure them first.")
         return
 
-    msg = EmailMessage()
-    msg['Subject'] = 'Your 2FA Code'
-    msg['From'] = EMAIL_ADDRESS
-    msg['To'] = email
-    msg.set_content(f'Your 2FA code is: {code}')
+    try:
+        msg = EmailMessage()
+        msg['Subject'] = 'Your 2FA Code'
+        msg['From'] = EMAIL_ADDRESS
+        msg['To'] = email
+        msg.set_content(f'Your 2FA code is: {code}')
 
-    with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp:
-        smtp.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
-        smtp.send_message(msg)
+        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp:
+            smtp.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
+            smtp.send_message(msg)
+        flash("2FA code sent to email successfully.")
+    except Exception as e:
+        flash(f"Failed to send email: {str(e)}")
 
 def send_sms_code(self, phone, code):
     ACCOUNT_SID = session.get('twilio_sid')
@@ -58,8 +61,8 @@ def generate_2fa_code(self):
     return str(random.randint(100000, 999999))
 
 # ------------------- Credential Configuration -------------------
-@app.route('/configure', methods=['GET','POST'])
-def configure(self):
+@app.route('/configure', methods=['GET', 'POST'])
+def configure():
     if request.method == 'POST':
         session['smtp_email'] = request.form['smtp_email']
         session['smtp_password'] = request.form['smtp_password']
@@ -68,10 +71,34 @@ def configure(self):
         session['twilio_from'] = request.form['twilio_from']
         flash("Credentials configured successfully!")
         return redirect(url_for('login'))
-    return render__template('configure.html')
+    return render_template('configure.html')
+
+@app.route('/profile')
+def profile():
+    if 'username' not in session:
+        flash("Please log in to view your profile.")
+        return redirect(url_for('login'))
+    user_info = {
+        'username': session.get('username'),
+        'email': session.get('email'),
+        'phone': session.get('phone')
+    }
+    return render_template('profile.html', user=user_info)
 
 class FincialSystem():
+    """
+    A class representing a financial system with intermediaries, markets, and assets.
+    """
+
     def __init__(self, finInterm, finMarkets, finAssets):
+        """
+        Initialize the financial system.
+
+        Args:
+            finInterm: Financial intermediaries
+            finMarkets: Financial markets
+            finAssets: Financial assets
+        """
         self.finInterm = finInterm
         self.finMarkets = finMarkets
         self.finAssets = finAssets
